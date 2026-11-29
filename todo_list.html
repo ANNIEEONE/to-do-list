@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My To-Do List</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f8;
+      margin: 0;
+      padding: 30px;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 40px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px #00000012;
+    }
+
+    h1 {
+      text-align: center;
+      color: #243b64;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 9px 12px;
+      background: #2457a6;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover { background: #17375e; }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      color: #667085;
+      font-size: 14px;
+      margin: 18px 0 12px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 7px;
+      margin: 12px 0;
+    }
+
+    .filters button { background: #e8edf5; color: #243b64; }
+    .filters button.active { background: #2457a6; color: white; }
+
+    ul { list-style: none; padding: 0; }
+
+    li {
+      background: #eef2f7;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    li span { flex: 1; overflow-wrap: anywhere; }
+    li.completed span { text-decoration: line-through; color: #888; }
+
+    .delete { background: #d93636; }
+    .edit { background: #667085; }
+
+    .clear {
+      background: #667085;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    #emptyMessage {
+      text-align: center;
+      color: #888;
+      padding: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>My To-Do List</h1>
+
+    <div class="input-area">
+      <input type="text" id="taskInput" placeholder="Enter a task">
+      <button onclick="addTask()">Add</button>
+    </div>
+
+    <div class="stats">
+      <span id="totalTasks">Total: 0</span>
+      <span id="doneTasks">Completed: 0</span>
+    </div>
+
+    <div class="filters">
+      <button class="active" onclick="filterTasks('all', this)">All</button>
+      <button onclick="filterTasks('pending', this)">Pending</button>
+      <button onclick="filterTasks('completed', this)">Completed</button>
+    </div>
+
+    <ul id="taskList"></ul>
+    <p id="emptyMessage">No tasks yet. Add your first task!</p>
+
+    <button class="clear" onclick="clearCompleted()">Clear Completed Tasks</button>
+  </div>
+
+  <script>
+    let currentFilter = "all";
+
+    // Add a new task
+    function addTask() {
+      let input = document.getElementById("taskInput");
+      let taskText = input.value.trim();
+
+      if (taskText === "") {
+        alert("Please enter a task");
+        return;
+      }
+
+      let li = document.createElement("li");
+
+      let checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+
+      let taskName = document.createElement("span");
+      taskName.textContent = taskText;
+
+      // Mark task as completed
+      checkbox.onchange = function() {
+        li.classList.toggle("completed", checkbox.checked);
+        updateStats();
+        applyFilter(li);
+      };
+
+      // Edit task text
+      let editButton = document.createElement("button");
+      editButton.textContent = "Edit";
+      editButton.className = "edit";
+
+      editButton.onclick = function() {
+        let newTask = prompt("Edit your task:", taskName.textContent);
+        if (newTask !== null && newTask.trim() !== "") {
+          taskName.textContent = newTask.trim();
+        }
+      };
+
+      // Delete this task
+      let deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete";
+      deleteButton.className = "delete";
+
+      deleteButton.onclick = function() {
+        li.remove();
+        updateStats();
+      };
+
+      li.appendChild(checkbox);
+      li.appendChild(taskName);
+      li.appendChild(editButton);
+      li.appendChild(deleteButton);
+
+      document.getElementById("taskList").appendChild(li);
+
+      input.value = "";
+      input.focus();
+
+      applyFilter(li);
+      updateStats();
+    }
+
+    // Show all, pending or completed tasks
+    function filterTasks(filter, button) {
+      currentFilter = filter;
+
+      document.querySelectorAll(".filters button").forEach(function(item) {
+        item.classList.remove("active");
+      });
+
+      button.classList.add("active");
+
+      document.querySelectorAll("#taskList li").forEach(function(li) {
+        applyFilter(li);
+      });
+    }
+
+    // Decide whether a task should be visible
+    function applyFilter(li) {
+      let isCompleted = li.classList.contains("completed");
+
+      if (currentFilter === "all" ||
+          (currentFilter === "completed" && isCompleted) ||
+          (currentFilter === "pending" && !isCompleted)) {
+        li.style.display = "flex";
+      } else {
+        li.style.display = "none";
+      }
+    }
+
+    // Update task counters and empty message
+    function updateStats() {
+      let allTasks = document.querySelectorAll("#taskList li");
+      let completedTasks = document.querySelectorAll("#taskList li.completed");
+
+      document.getElementById("totalTasks").textContent =
+        "Total: " + allTasks.length;
+
+      document.getElementById("doneTasks").textContent =
+        "Completed: " + completedTasks.length;
+
+      document.getElementById("emptyMessage").style.display =
+        allTasks.length === 0 ? "block" : "none";
+    }
+
+    // Remove every completed task
+    function clearCompleted() {
+      let completedTasks = document.querySelectorAll("#taskList li.completed");
+
+      completedTasks.forEach(function(task) {
+        task.remove();
+      });
+
+      updateStats();
+    }
+
+    // Press Enter to add a task
+    document.getElementById("taskInput").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        addTask();
+      }
+    });
+
+    updateStats();
+  </script>
+</body>
+</html>
